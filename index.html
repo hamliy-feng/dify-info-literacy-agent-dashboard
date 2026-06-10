@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dify 信息素养 Agent 系统交互仪表盘</title>
-  <meta name="description" content="Dify 信息素养 9 Agent + 9 知识库系统构建与 AutoGen 审稿闭环高保真交互仪表盘">
+  <title>华农知研司南交互仪表盘</title>
+  <meta name="description" content="华农知研司南 9 Agent + 9 知识库系统构建与 AutoGen 审稿闭环高保真交互仪表盘">
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <style>
     :root {
@@ -26,7 +26,8 @@
       --shadow: 0 18px 50px rgba(67, 45, 25, 0.14);
       --shadow-soft: 0 10px 24px rgba(67, 45, 25, 0.09);
       --radius: 8px;
-      --sidebar: 250px;
+      --sidebar: 86px;
+      --sidebar-open: 282px;
       --inspector: 330px;
       font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
     }
@@ -64,9 +65,15 @@
       display: grid;
       grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--inspector);
       gap: 18px;
-      width: min(1760px, calc(100% - 32px));
+      width: min(1840px, calc(100% - 32px));
       margin: 0 auto;
       padding: 16px 0 28px;
+      transition: grid-template-columns .22s ease;
+    }
+
+    .app:has(.sidebar:hover),
+    .app:has(.sidebar:focus-within) {
+      grid-template-columns: var(--sidebar-open) minmax(0, 1fr) var(--inspector);
     }
 
     .sidebar,
@@ -85,6 +92,30 @@
     .sidebar {
       border-radius: var(--radius);
       padding: 18px;
+      width: var(--sidebar);
+      z-index: 12;
+      overflow-x: hidden;
+      transition: width .22s ease, box-shadow .22s ease, background .22s ease;
+    }
+
+    .sidebar:hover,
+    .sidebar:focus-within {
+      width: var(--sidebar-open);
+      background: rgba(255, 250, 242, 0.93);
+      box-shadow: 0 22px 54px rgba(67, 45, 25, 0.18);
+    }
+
+    .sidebar::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -8px;
+      width: 8px;
+      height: 86px;
+      border-radius: 0 8px 8px 0;
+      background: linear-gradient(180deg, var(--amber), var(--brick));
+      transform: translateY(-50%);
+      box-shadow: 0 8px 18px rgba(169, 76, 53, 0.22);
     }
 
     .brand {
@@ -93,6 +124,7 @@
       gap: 12px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--line);
+      min-width: 236px;
     }
 
     .mark {
@@ -111,6 +143,26 @@
       font-size: 16px;
       line-height: 1.25;
       font-weight: 850;
+    }
+
+    .brand div:last-child,
+    .nav span,
+    .sidebar-note {
+      opacity: 0;
+      transform: translateX(-8px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .sidebar:hover .brand div:last-child,
+    .sidebar:focus-within .brand div:last-child,
+    .sidebar:hover .nav span,
+    .sidebar:focus-within .nav span,
+    .sidebar:hover .sidebar-note,
+    .sidebar:focus-within .sidebar-note {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
     }
 
     .brand p {
@@ -135,6 +187,16 @@
       border-radius: 8px;
       color: var(--muted);
       border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .nav a {
+      justify-content: center;
+    }
+
+    .sidebar:hover .nav a,
+    .sidebar:focus-within .nav a {
+      justify-content: flex-start;
     }
 
     .nav a:hover {
@@ -375,9 +437,91 @@
 
     .map-shell {
       display: grid;
-      grid-template-columns: 190px minmax(0, 1fr);
+      grid-template-columns: minmax(264px, 300px) minmax(0, 1fr);
       gap: 18px;
       min-height: 760px;
+    }
+
+    .architecture-chain {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0 0 16px;
+    }
+
+    .flow-card {
+      min-height: 94px;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.14);
+      background: rgba(255, 250, 242, 0.74);
+      position: relative;
+    }
+
+    .flow-card:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -10px;
+      width: 10px;
+      height: 2px;
+      background: rgba(169, 76, 53, 0.32);
+    }
+
+    .flow-card b {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .flow-card span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .route-rail {
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(243, 227, 204, 0.92), rgba(255, 250, 242, 0.7));
+      border: 1px solid rgba(78, 61, 42, 0.12);
+    }
+
+    .route-rail header {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(78, 61, 42, 0.12);
+    }
+
+    .route-rail header i {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(63, 123, 114, 0.13);
+      color: var(--teal);
+      flex: 0 0 36px;
+    }
+
+    .route-rail h4 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .route-rail p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
     }
 
     .waterfall {
@@ -587,9 +731,12 @@
     }
 
     .kb-card.active {
-      border-color: rgba(102, 121, 74, 0.62);
-      background: #dfe8c9;
-      box-shadow: 0 14px 28px rgba(102, 121, 74, 0.16);
+      transform: translateY(-3px) scale(1.015);
+      border-color: rgba(67, 123, 72, 0.95);
+      background: linear-gradient(180deg, #eef6d8, #cfe5b5);
+      box-shadow: 0 0 0 3px rgba(102, 121, 74, 0.16), 0 18px 32px rgba(102, 121, 74, 0.24);
+      outline: 2px solid rgba(102, 121, 74, 0.28);
+      outline-offset: 2px;
     }
 
     .kb-card p {
@@ -605,6 +752,11 @@
       gap: 12px;
     }
 
+    .route-rail .queries {
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
     .query-chip {
       display: grid;
       grid-template-columns: 42px minmax(0, 1fr);
@@ -618,6 +770,17 @@
       cursor: pointer;
       text-align: left;
       transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .route-rail .query-chip {
+      min-height: 72px;
+      padding: 10px;
+      grid-template-columns: 34px minmax(0, 1fr);
+    }
+
+    .route-rail .query-chip i {
+      width: 34px;
+      height: 34px;
     }
 
     .query-chip:hover,
@@ -657,12 +820,23 @@
       gap: 10px;
     }
 
+    .route-rail .route-view {
+      margin-top: 0;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
     .route-step {
       min-height: 96px;
       padding: 12px;
       border-radius: var(--radius);
       border: 1px solid rgba(78, 61, 42, 0.13);
       background: rgba(248, 241, 231, 0.78);
+    }
+
+    .route-rail .route-step {
+      min-height: 76px;
+      background: rgba(255, 250, 242, 0.72);
     }
 
     .route-step strong {
@@ -950,18 +1124,12 @@
         grid-template-columns: 86px minmax(0, 1fr) 300px;
       }
 
-      .brand div:last-child,
-      .nav span,
-      .sidebar-note {
-        display: none;
-      }
-
       .sidebar {
         padding: 14px;
       }
 
       .brand {
-        justify-content: center;
+        justify-content: flex-start;
       }
 
       .nav a {
@@ -972,6 +1140,14 @@
       .hero-grid,
       .review-layout {
         grid-template-columns: 1fr;
+      }
+
+      .architecture-chain {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .flow-card:nth-child(3)::after {
+        display: none;
       }
     }
 
@@ -998,6 +1174,14 @@
       .map-shell {
         grid-template-columns: 1fr;
         min-height: 0;
+      }
+
+      .architecture-chain {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-card::after {
+        display: none;
       }
 
       .mindmap {
@@ -1057,7 +1241,7 @@
       <div class="brand">
         <div class="mark"><i data-lucide="network"></i></div>
         <div>
-          <h1>信息素养 Agent 系统</h1>
+          <h1>华农知研司南</h1>
           <p>ChatDev 瀑布式展示 + AutoGen 审稿闭环</p>
         </div>
       </div>
@@ -1077,9 +1261,9 @@
         <div class="hero-grid">
           <div>
             <span class="eyebrow"><i data-lucide="sparkles"></i> 可上线系统构建展示</span>
-            <h2>Dify 信息素养 9 Agent 组队仪表盘</h2>
+            <h2>华农知研司南</h2>
             <p>
-              用一个总控 Agent 承接用户问题，按意图调度 9 个专项 Agent 与 9 个知识库；
+              面向华农师生的知识研究导航系统：用一个总控 Agent 承接用户问题，按意图调度 9 个专项 Agent 与 9 个知识库；
               同时给出升级方案：在瀑布式输出之后增加 AutoGen 审稿人团队，形成质量判断与返修闭环。
             </p>
             <div class="hero-actions">
@@ -1092,7 +1276,7 @@
             <header>
               <div>
                 <h3>系统目标</h3>
-                <small>服务高校师生的信息素养与科研答疑</small>
+                <small>服务华农师生的信息素养与科研答疑</small>
               </div>
               <i data-lucide="school"></i>
             </header>
@@ -1122,14 +1306,31 @@
           </div>
         </div>
 
+        <div class="architecture-chain" aria-label="系统流程架构">
+          <div class="flow-card"><b><i data-lucide="settings-2"></i> 01 前期准备</b><span>接入模型、统一提示词、准备教学资料与元数据。</span></div>
+          <div class="flow-card"><b><i data-lucide="database"></i> 02 知识库</b><span>9 个专属知识库按资料域隔离，精准检索。</span></div>
+          <div class="flow-card"><b><i data-lucide="bot"></i> 03 专项 Agent</b><span>9 个队员分别绑定知识库，职责边界清晰。</span></div>
+          <div class="flow-card"><b><i data-lucide="radar"></i> 04 总控调度</b><span>唯一入口识别意图，单域直达，复合并行。</span></div>
+          <div class="flow-card"><b><i data-lucide="file-check-2"></i> 05 答案整合</b><span>RAG 检索、去重降噪、条目化输出。</span></div>
+          <div class="flow-card"><b><i data-lucide="refresh-cw"></i> 06 持续迭代</b><span>只更新对应知识库，不重建全部 Agent。</span></div>
+        </div>
+
         <div class="map-shell">
-          <div class="waterfall" aria-label="搭建瀑布步骤">
-            <div class="stage"><div class="stage-icon"><i data-lucide="folder-input"></i></div><div><b>资料准备</b><span>9 类资料与元数据</span></div></div>
-            <div class="stage"><div class="stage-icon"><i data-lucide="database"></i></div><div><b>创建知识库</b><span>命名、分段、检索</span></div></div>
-            <div class="stage"><div class="stage-icon"><i data-lucide="bot"></i></div><div><b>创建专项 Agent</b><span>粘贴提示词并绑定库</span></div></div>
-            <div class="stage"><div class="stage-icon"><i data-lucide="network"></i></div><div><b>总控调度</b><span>添加 9 个 Agent ID</span></div></div>
-            <div class="stage"><div class="stage-icon"><i data-lucide="test-tube-2"></i></div><div><b>路由测试</b><span>单一与复合问题</span></div></div>
-            <div class="stage"><div class="stage-icon"><i data-lucide="send"></i></div><div><b>发布上线</b><span>Web App / 嵌入 / API</span></div></div>
+          <div class="route-rail" id="simulation" aria-label="用户视角模拟路由">
+            <header>
+              <i><i data-lucide="mouse-pointer-click"></i></i>
+              <div>
+                <h4>用户视角</h4>
+                <p>点击问题后，对照右侧结构查看总控如何串联 Agent 与知识库。</p>
+              </div>
+            </header>
+            <div class="queries" id="queryGrid"></div>
+            <div class="route-view" aria-live="polite">
+              <div class="route-step"><strong>01 用户输入</strong><span id="routeQuery">点击上方问题开始模拟。</span></div>
+              <div class="route-step"><strong>02 总控识别</strong><span id="routeIntent">等待意图识别。</span></div>
+              <div class="route-step"><strong>03 调度队员</strong><span id="routeAgents">等待路由结果。</span></div>
+              <div class="route-step"><strong>04 整合输出</strong><span id="routeOutput">输出会进入审稿闭环或直接交付。</span></div>
+            </div>
           </div>
 
           <div class="mindmap">
@@ -1141,7 +1342,7 @@
             <div class="node-layer">
               <article class="node controller" data-type="controller" tabindex="0">
                 <div class="controller-icon"><i data-lucide="radar"></i></div>
-                <h4>信息素养教育总控助手</h4>
+                <h4>华农知研司南总控</h4>
                 <p>不绑定知识库，只负责意图识别、任务分发、多 Agent 调度和答案整合。</p>
               </article>
 
@@ -1149,30 +1350,6 @@
               <div class="kb-river" id="kbGrid"></div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section class="section" id="simulation">
-        <div class="section-header">
-          <div class="section-title">
-            <i><i data-lucide="mouse-pointer-click"></i></i>
-            <div>
-              <h3>用户视角：点击问题模拟路由</h3>
-              <p class="lead">每个问题都会先进入总控，再根据意图流向对应专项 Agent 与知识库。</p>
-            </div>
-          </div>
-          <div class="badge-row">
-            <span class="badge"><i data-lucide="workflow"></i> 单 Agent 路由</span>
-            <span class="badge"><i data-lucide="split"></i> 复合问题并行调度</span>
-          </div>
-        </div>
-
-        <div class="queries" id="queryGrid"></div>
-        <div class="route-view" aria-live="polite">
-          <div class="route-step"><strong>01 用户输入</strong><span id="routeQuery">点击上方问题开始模拟。</span></div>
-          <div class="route-step"><strong>02 总控识别</strong><span id="routeIntent">等待意图识别。</span></div>
-          <div class="route-step"><strong>03 调度队员</strong><span id="routeAgents">等待路由结果。</span></div>
-          <div class="route-step"><strong>04 整合输出</strong><span id="routeOutput">输出会进入审稿闭环或直接交付。</span></div>
         </div>
       </section>
 
@@ -1496,7 +1673,7 @@
 
     function setInspectorForController() {
       qs("#inspectLabel").textContent = "CONTROLLER";
-      qs("#inspectTitle").textContent = "信息素养教育总控助手";
+      qs("#inspectTitle").textContent = "华农知研司南总控";
       qs("#inspectRole").textContent = "作为全局入口，识别用户意图、分发任务、调用多个专项 Agent，并把返回内容去重整合。";
       qs("#inspectKb").textContent = "不绑定知识库，避免总控直接越权生成专业答案。";
       qs("#inspectSources").textContent = "使用 9 个专项 Agent 的输出作为上下文，再整理为步骤化答案。";
