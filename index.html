@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dify 信息素养 Agent 系统交互仪表盘</title>
+  <meta name="description" content="Dify 信息素养 9 Agent + 9 知识库系统构建与 AutoGen 审稿闭环高保真交互仪表盘">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --paper: #f8f1e7;
+      --paper-2: #fffaf2;
+      --ink: #2e251c;
+      --muted: #786858;
+      --line: rgba(78, 61, 42, 0.16);
+      --amber: #d58b28;
+      --amber-2: #f1c06f;
+      --brick: #a94c35;
+      --olive: #66794a;
+      --teal: #3f7b72;
+      --clay: #c97852;
+      --gold-soft: #f7dfac;
+      --green-soft: #dfe8c9;
+      --red-soft: #f2cdbf;
+      --teal-soft: #d4e7df;
+      --shadow: 0 18px 50px rgba(67, 45, 25, 0.14);
+      --shadow-soft: 0 10px 24px rgba(67, 45, 25, 0.09);
+      --radius: 8px;
+      --sidebar: 250px;
+      --inspector: 330px;
+      font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background:
+        linear-gradient(120deg, rgba(247, 223, 172, 0.5), transparent 34%),
+        radial-gradient(circle at 84% 12%, rgba(212, 231, 223, 0.78), transparent 30%),
+        linear-gradient(180deg, var(--paper), #f2e5d4 52%, #f9f2e7);
+      color: var(--ink);
+      min-height: 100vh;
+      letter-spacing: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--inspector);
+      gap: 18px;
+      width: min(1760px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 16px 0 28px;
+    }
+
+    .sidebar,
+    .inspector {
+      position: sticky;
+      top: 16px;
+      align-self: start;
+      height: calc(100vh - 32px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 242, 0.78);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .sidebar {
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--amber), var(--brick));
+      color: #fffaf2;
+      box-shadow: 0 10px 22px rgba(169, 76, 53, 0.24);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.25;
+      font-weight: 850;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .nav a,
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .nav a:hover {
+      background: rgba(213, 139, 40, 0.11);
+      border-color: rgba(213, 139, 40, 0.18);
+      color: var(--ink);
+    }
+
+    .sidebar-note {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(102, 121, 74, 0.22);
+      background: rgba(223, 232, 201, 0.56);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #4d5e35;
+    }
+
+    .main {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero {
+      min-height: 330px;
+      overflow: hidden;
+      position: relative;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(120deg, rgba(255, 250, 242, 0.96), rgba(247, 223, 172, 0.62)),
+        repeating-linear-gradient(90deg, rgba(46, 37, 28, 0.04) 0, rgba(46, 37, 28, 0.04) 1px, transparent 1px, transparent 64px);
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(169, 76, 53, 0.11);
+      color: var(--brick);
+      border: 1px solid rgba(169, 76, 53, 0.18);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .hero h2 {
+      max-width: 760px;
+      margin: 18px 0 12px;
+      font-size: clamp(36px, 5vw, 72px);
+      line-height: 0.98;
+      letter-spacing: 0;
+      font-weight: 900;
+    }
+
+    .hero p {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .icon-button,
+    .text-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid rgba(46, 37, 28, 0.16);
+      background: rgba(255, 250, 242, 0.72);
+      cursor: pointer;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+
+    .text-button {
+      padding: 0 14px;
+      font-weight: 760;
+    }
+
+    .icon-button {
+      width: 40px;
+    }
+
+    .icon-button:hover,
+    .text-button:hover {
+      transform: translateY(-1px);
+      background: #fffaf2;
+      border-color: rgba(213, 139, 40, 0.45);
+    }
+
+    .system-card {
+      align-self: stretch;
+      border-radius: var(--radius);
+      padding: 18px;
+      background: rgba(46, 37, 28, 0.9);
+      color: #fffaf2;
+      box-shadow: 0 24px 60px rgba(46, 37, 28, 0.28);
+    }
+
+    .system-card header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 250, 242, 0.16);
+    }
+
+    .system-card h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .system-card small {
+      color: rgba(255, 250, 242, 0.64);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .metric {
+      padding: 12px;
+      min-height: 86px;
+      border-radius: 8px;
+      background: rgba(255, 250, 242, 0.08);
+      border: 1px solid rgba(255, 250, 242, 0.12);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 28px;
+      line-height: 1;
+      color: var(--amber-2);
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(255, 250, 242, 0.72);
+      line-height: 1.35;
+    }
+
+    .section {
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 242, 0.82);
+      box-shadow: var(--shadow-soft);
+      padding: 22px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-title i {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(213, 139, 40, 0.13);
+      color: var(--amber);
+      border: 1px solid rgba(213, 139, 40, 0.22);
+    }
+
+    .section h3 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .section p.lead {
+      margin: 4px 0 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 750;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: rgba(255, 250, 242, 0.7);
+      white-space: nowrap;
+    }
+
+    .map-shell {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      gap: 18px;
+      min-height: 760px;
+    }
+
+    .waterfall {
+      display: grid;
+      align-content: start;
+      gap: 10px;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: #f3e3cc;
+      border: 1px solid rgba(78, 61, 42, 0.12);
+    }
+
+    .stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 58px;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(255, 250, 242, 0.75);
+      border: 1px solid rgba(78, 61, 42, 0.13);
+    }
+
+    .stage:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 28px;
+      bottom: -10px;
+      width: 1px;
+      height: 10px;
+      background: rgba(78, 61, 42, 0.22);
+    }
+
+    .stage b {
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .stage span {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stage-icon {
+      display: grid;
+      place-items: center;
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(213, 139, 40, 0.14);
+      color: var(--amber);
+    }
+
+    .mindmap {
+      position: relative;
+      min-height: 760px;
+      overflow: hidden;
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.12);
+      background:
+        linear-gradient(180deg, rgba(255, 250, 242, 0.72), rgba(247, 223, 172, 0.24)),
+        repeating-linear-gradient(0deg, transparent 0, transparent 55px, rgba(78, 61, 42, 0.045) 56px),
+        repeating-linear-gradient(90deg, transparent 0, transparent 55px, rgba(78, 61, 42, 0.045) 56px);
+      padding: 22px;
+    }
+
+    .flow-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .flow-svg path {
+      fill: none;
+      stroke: rgba(116, 86, 52, 0.28);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 7 8;
+    }
+
+    .flow-svg path.hot {
+      stroke: var(--brick);
+      stroke-width: 3;
+      stroke-dasharray: none;
+      filter: drop-shadow(0 0 6px rgba(169, 76, 53, 0.2));
+    }
+
+    .node-layer {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      justify-items: center;
+      gap: 18px;
+    }
+
+    .node {
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.14);
+      background: rgba(255, 250, 242, 0.95);
+      box-shadow: var(--shadow-soft);
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .node:hover,
+    .node.active {
+      transform: translateY(-2px);
+      border-color: rgba(169, 76, 53, 0.48);
+      box-shadow: 0 18px 34px rgba(169, 76, 53, 0.16);
+      background: #fffaf2;
+    }
+
+    .controller {
+      width: min(540px, 100%);
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .controller .controller-icon {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 10px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--amber), var(--brick));
+      color: #fffaf2;
+    }
+
+    .controller h4,
+    .agent-card h4,
+    .kb-card h4 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .controller p {
+      margin: 7px auto 0;
+      max-width: 430px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .agent-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .agent-card {
+      min-height: 160px;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    .agent-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .agent-num {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(213, 139, 40, 0.14);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .agent-card p {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .agent-card.active {
+      background: linear-gradient(180deg, #fffaf2, #f7dfac);
+    }
+
+    .kb-river {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kb-card {
+      min-height: 100px;
+      padding: 12px;
+      background: rgba(223, 232, 201, 0.55);
+      border-color: rgba(102, 121, 74, 0.2);
+    }
+
+    .kb-card.active {
+      border-color: rgba(102, 121, 74, 0.62);
+      background: #dfe8c9;
+      box-shadow: 0 14px 28px rgba(102, 121, 74, 0.16);
+    }
+
+    .kb-card p {
+      margin: 8px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #52613b;
+    }
+
+    .queries {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .query-chip {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      min-height: 82px;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.14);
+      background: rgba(255, 250, 242, 0.78);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .query-chip:hover,
+    .query-chip.active {
+      transform: translateY(-2px);
+      border-color: rgba(169, 76, 53, 0.44);
+      background: #fffaf2;
+    }
+
+    .query-chip i {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: rgba(63, 123, 114, 0.13);
+      color: var(--teal);
+    }
+
+    .query-chip b {
+      display: block;
+      font-size: 14px;
+    }
+
+    .query-chip span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .route-view {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .route-step {
+      min-height: 96px;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.13);
+      background: rgba(248, 241, 231, 0.78);
+    }
+
+    .route-step strong {
+      display: block;
+      font-size: 13px;
+      color: var(--brick);
+    }
+
+    .route-step span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .review-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .compare-card {
+      min-height: 210px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.14);
+      background: rgba(255, 250, 242, 0.74);
+    }
+
+    .compare-card.upgrade {
+      background: rgba(212, 231, 223, 0.58);
+      border-color: rgba(63, 123, 114, 0.22);
+    }
+
+    .compare-card h4 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .compare-card ul {
+      margin: 14px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 13px;
+    }
+
+    .review-flow {
+      display: grid;
+      gap: 12px;
+    }
+
+    .reviewer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .reviewer {
+      min-height: 132px;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(78, 61, 42, 0.14);
+      background: rgba(255, 250, 242, 0.78);
+      cursor: pointer;
+    }
+
+    .reviewer:hover,
+    .reviewer.active {
+      border-color: rgba(63, 123, 114, 0.42);
+      background: rgba(212, 231, 223, 0.7);
+    }
+
+    .reviewer b {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .reviewer p {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .confidence {
+      padding: 16px;
+      border-radius: var(--radius);
+      background: rgba(46, 37, 28, 0.92);
+      color: #fffaf2;
+    }
+
+    .confidence-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .confidence-head b {
+      font-size: 16px;
+    }
+
+    .segmented {
+      display: inline-grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: rgba(255, 250, 242, 0.1);
+      border: 1px solid rgba(255, 250, 242, 0.16);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: rgba(255, 250, 242, 0.7);
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--amber-2);
+      color: var(--ink);
+    }
+
+    .score-line {
+      display: grid;
+      gap: 8px;
+    }
+
+    .score-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .score-top strong {
+      font-size: 38px;
+      color: var(--amber-2);
+    }
+
+    .score-top span {
+      color: rgba(255, 250, 242, 0.62);
+      font-size: 13px;
+    }
+
+    .bar {
+      height: 12px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(255, 250, 242, 0.14);
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 64%;
+      border-radius: 8px;
+      background: linear-gradient(90deg, var(--brick), var(--amber-2));
+      transition: width .25s ease;
+    }
+
+    .review-result {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(255, 250, 242, 0.08);
+      border: 1px solid rgba(255, 250, 242, 0.13);
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .inspector {
+      border-radius: var(--radius);
+      padding: 0;
+    }
+
+    .inspector-header {
+      padding: 18px;
+      color: #fffaf2;
+      background: linear-gradient(135deg, rgba(46, 37, 28, 0.96), rgba(102, 121, 74, 0.92));
+    }
+
+    .inspector-header small {
+      color: rgba(255, 250, 242, 0.68);
+      font-weight: 700;
+    }
+
+    .inspector-header h3 {
+      margin: 8px 0 0;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+
+    .inspector-body {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .inspector-panel {
+      padding: 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 242, 0.68);
+    }
+
+    .inspector-panel h4 {
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .inspector-panel p,
+    .inspector-panel li {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .inspector-panel p {
+      margin: 0;
+    }
+
+    .inspector-panel ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .lock-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(213, 139, 40, 0.12);
+      color: var(--brick);
+      font-size: 12px;
+      font-weight: 760;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      z-index: 20;
+      transform: translateX(-50%) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #fffaf2;
+      background: rgba(46, 37, 28, 0.92);
+      box-shadow: var(--shadow);
+      transition: opacity .2s ease, transform .2s ease;
+      font-size: 13px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1280px) {
+      .app {
+        grid-template-columns: 86px minmax(0, 1fr) 300px;
+      }
+
+      .brand div:last-child,
+      .nav span,
+      .sidebar-note {
+        display: none;
+      }
+
+      .sidebar {
+        padding: 14px;
+      }
+
+      .brand {
+        justify-content: center;
+      }
+
+      .nav a {
+        justify-content: center;
+        padding: 0;
+      }
+
+      .hero-grid,
+      .review-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        width: min(100% - 20px, 980px);
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar,
+      .inspector {
+        position: static;
+        height: auto;
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      .hero {
+        padding: 20px;
+      }
+
+      .map-shell {
+        grid-template-columns: 1fr;
+        min-height: 0;
+      }
+
+      .mindmap {
+        min-height: 0;
+      }
+
+      .agent-grid,
+      .kb-river,
+      .queries,
+      .route-view,
+      .comparison,
+      .reviewer-grid,
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-svg {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 12px, 560px);
+        padding-top: 8px;
+      }
+
+      .section {
+        padding: 16px;
+      }
+
+      .section-header {
+        display: grid;
+      }
+
+      .badge-row {
+        justify-content: flex-start;
+      }
+
+      .hero h2 {
+        font-size: 38px;
+      }
+
+      .hero p {
+        font-size: 15px;
+      }
+
+      .system-card {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="页面导航">
+      <div class="brand">
+        <div class="mark"><i data-lucide="network"></i></div>
+        <div>
+          <h1>信息素养 Agent 系统</h1>
+          <p>ChatDev 瀑布式展示 + AutoGen 审稿闭环</p>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#overview"><i data-lucide="layout-dashboard"></i><span>系统总览</span></a>
+        <a href="#current"><i data-lucide="git-branch"></i><span>当前瀑布结构</span></a>
+        <a href="#simulation"><i data-lucide="mouse-pointer-click"></i><span>用户视角模拟</span></a>
+        <a href="#review"><i data-lucide="scan-search"></i><span>审稿人新方案</span></a>
+      </nav>
+      <div class="sidebar-note">
+        当前页面只做系统构建展示与交互模拟，不接入真实 Dify、图书馆 API 或模型调用。
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero" id="overview">
+        <div class="hero-grid">
+          <div>
+            <span class="eyebrow"><i data-lucide="sparkles"></i> 可上线系统构建展示</span>
+            <h2>Dify 信息素养 9 Agent 组队仪表盘</h2>
+            <p>
+              用一个总控 Agent 承接用户问题，按意图调度 9 个专项 Agent 与 9 个知识库；
+              同时给出升级方案：在瀑布式输出之后增加 AutoGen 审稿人团队，形成质量判断与返修闭环。
+            </p>
+            <div class="hero-actions">
+              <a class="text-button" href="#current"><i data-lucide="route"></i>查看当前结构</a>
+              <a class="text-button" href="#review"><i data-lucide="shield-check"></i>查看审稿闭环</a>
+              <button class="icon-button" type="button" title="重置交互状态" id="resetState"><i data-lucide="rotate-ccw"></i></button>
+            </div>
+          </div>
+          <div class="system-card">
+            <header>
+              <div>
+                <h3>系统目标</h3>
+                <small>服务高校师生的信息素养与科研答疑</small>
+              </div>
+              <i data-lucide="school"></i>
+            </header>
+            <div class="metric-grid">
+              <div class="metric"><strong>1</strong><span>总控 Agent 负责识别意图、调度与整合</span></div>
+              <div class="metric"><strong>9</strong><span>专项 Agent 对应细分服务场景</span></div>
+              <div class="metric"><strong>9</strong><span>知识库按资料域隔离维护</span></div>
+              <div class="metric"><strong>4</strong><span>审稿人角色补足可用性判断</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="current">
+        <div class="section-header">
+          <div class="section-title">
+            <i><i data-lucide="git-branch"></i></i>
+            <div>
+              <h3>当前方案：ChatDev 式瀑布结构</h3>
+              <p class="lead">先沉淀资料，再建知识库，再建专项 Agent，最后由总控统一分发与发布。</p>
+            </div>
+          </div>
+          <div class="badge-row">
+            <span class="badge"><i data-lucide="database"></i> 精准检索</span>
+            <span class="badge"><i data-lucide="file-text"></i> 800-1200 字符分段</span>
+            <span class="badge"><i data-lucide="lock-keyhole"></i> 单 Agent 单知识库</span>
+          </div>
+        </div>
+
+        <div class="map-shell">
+          <div class="waterfall" aria-label="搭建瀑布步骤">
+            <div class="stage"><div class="stage-icon"><i data-lucide="folder-input"></i></div><div><b>资料准备</b><span>9 类资料与元数据</span></div></div>
+            <div class="stage"><div class="stage-icon"><i data-lucide="database"></i></div><div><b>创建知识库</b><span>命名、分段、检索</span></div></div>
+            <div class="stage"><div class="stage-icon"><i data-lucide="bot"></i></div><div><b>创建专项 Agent</b><span>粘贴提示词并绑定库</span></div></div>
+            <div class="stage"><div class="stage-icon"><i data-lucide="network"></i></div><div><b>总控调度</b><span>添加 9 个 Agent ID</span></div></div>
+            <div class="stage"><div class="stage-icon"><i data-lucide="test-tube-2"></i></div><div><b>路由测试</b><span>单一与复合问题</span></div></div>
+            <div class="stage"><div class="stage-icon"><i data-lucide="send"></i></div><div><b>发布上线</b><span>Web App / 嵌入 / API</span></div></div>
+          </div>
+
+          <div class="mindmap">
+            <svg class="flow-svg" viewBox="0 0 1000 760" preserveAspectRatio="none" aria-hidden="true">
+              <path id="path-controller-agents" d="M500 110 C500 180 185 180 185 246 M500 110 C500 180 500 180 500 246 M500 110 C500 180 815 180 815 246"></path>
+              <path id="path-agents-kb" d="M185 438 C185 514 185 514 185 582 M500 438 C500 514 500 514 500 582 M815 438 C815 514 815 514 815 582"></path>
+              <path id="path-query" d="M500 70 C360 110 300 170 185 246"></path>
+            </svg>
+            <div class="node-layer">
+              <article class="node controller" data-type="controller" tabindex="0">
+                <div class="controller-icon"><i data-lucide="radar"></i></div>
+                <h4>信息素养教育总控助手</h4>
+                <p>不绑定知识库，只负责意图识别、任务分发、多 Agent 调度和答案整合。</p>
+              </article>
+
+              <div class="agent-grid" id="agentGrid"></div>
+              <div class="kb-river" id="kbGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="simulation">
+        <div class="section-header">
+          <div class="section-title">
+            <i><i data-lucide="mouse-pointer-click"></i></i>
+            <div>
+              <h3>用户视角：点击问题模拟路由</h3>
+              <p class="lead">每个问题都会先进入总控，再根据意图流向对应专项 Agent 与知识库。</p>
+            </div>
+          </div>
+          <div class="badge-row">
+            <span class="badge"><i data-lucide="workflow"></i> 单 Agent 路由</span>
+            <span class="badge"><i data-lucide="split"></i> 复合问题并行调度</span>
+          </div>
+        </div>
+
+        <div class="queries" id="queryGrid"></div>
+        <div class="route-view" aria-live="polite">
+          <div class="route-step"><strong>01 用户输入</strong><span id="routeQuery">点击上方问题开始模拟。</span></div>
+          <div class="route-step"><strong>02 总控识别</strong><span id="routeIntent">等待意图识别。</span></div>
+          <div class="route-step"><strong>03 调度队员</strong><span id="routeAgents">等待路由结果。</span></div>
+          <div class="route-step"><strong>04 整合输出</strong><span id="routeOutput">输出会进入审稿闭环或直接交付。</span></div>
+        </div>
+      </section>
+
+      <section class="section" id="review">
+        <div class="section-header">
+          <div class="section-title">
+            <i><i data-lucide="scan-search"></i></i>
+            <div>
+              <h3>新方案：AutoGen 审稿人 AgentTeam</h3>
+              <p class="lead">清晰对比：当前方案能完成调度，但新增审稿闭环后才有“是否可用”的质量判断。</p>
+            </div>
+          </div>
+          <div class="badge-row">
+            <span class="badge"><i data-lucide="repeat-2"></i> 低置信返修</span>
+            <span class="badge"><i data-lucide="badge-check"></i> 高置信交付</span>
+          </div>
+        </div>
+
+        <div class="review-layout">
+          <div class="comparison">
+            <article class="compare-card">
+              <h4><i data-lucide="factory"></i> 当前瀑布式</h4>
+              <ul>
+                <li>强项是结构清楚、分工明确、适合教学展示。</li>
+                <li>风险是“完成输出”不等于“输出可信、可用、合规”。</li>
+                <li>学生很难判断答案是否适合直接采纳。</li>
+              </ul>
+            </article>
+            <article class="compare-card upgrade">
+              <h4><i data-lucide="users-round"></i> 新增审稿闭环</h4>
+              <ul>
+                <li>4 个审稿人从事实、规范、结构、可用性检查输出。</li>
+                <li>置信度低于 70 返回对应 Agent 修改。</li>
+                <li>形成类似头脑风暴与审稿返修的质量控制链。</li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="review-flow">
+            <div class="reviewer-grid" id="reviewerGrid"></div>
+            <div class="confidence">
+              <div class="confidence-head">
+                <b>审稿置信度判断</b>
+                <div class="segmented" aria-label="切换审稿结果">
+                  <button type="button" class="active" data-review-case="fail">64 分</button>
+                  <button type="button" data-review-case="pass">86 分</button>
+                </div>
+              </div>
+              <div class="score-line">
+                <div class="score-top"><strong id="scoreValue">64</strong><span id="scoreLabel">低于 70，返回修改</span></div>
+                <div class="bar"><span id="scoreBar"></span></div>
+              </div>
+              <div class="review-result" id="reviewResult">
+                审稿团队认为当前答案证据引用不足，且对学生操作步骤不够明确。系统把修改意见返回对应专项 Agent，要求补充来源、拆分步骤并重写输出。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="inspector" aria-live="polite">
+      <div class="inspector-header">
+        <small id="inspectLabel">INSPECTOR</small>
+        <h3 id="inspectTitle">悬停或点击任意 Agent</h3>
+      </div>
+      <div class="inspector-body">
+        <div class="lock-note" id="lockNote"><i data-lucide="info"></i> Hover 预览，Click 锁定。</div>
+        <section class="inspector-panel">
+          <h4><i data-lucide="target"></i> 功能定位</h4>
+          <p id="inspectRole">右侧会显示当前节点的职责、知识库、资料范围和边界。</p>
+        </section>
+        <section class="inspector-panel">
+          <h4><i data-lucide="database"></i> 绑定知识库</h4>
+          <p id="inspectKb">未选择节点。</p>
+        </section>
+        <section class="inspector-panel">
+          <h4><i data-lucide="files"></i> 资料范围</h4>
+          <p id="inspectSources">未选择节点。</p>
+        </section>
+        <section class="inspector-panel">
+          <h4><i data-lucide="shield-alert"></i> 边界约束</h4>
+          <ul id="inspectRules">
+            <li>总控只调度与整合，不直接回答细分专业问题。</li>
+            <li>专项 Agent 只处理自身领域，不跨界作答。</li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast">状态已更新</div>
+
+  <script>
+    const agents = [
+      {
+        id: "a01",
+        num: "01",
+        name: "Agent-基础素养",
+        kb: "信息素养-基础素养",
+        role: "负责信息素养通识、信息真伪甄别、网络安全、版权基础与通用检索语法。",
+        sources: "信息素养教材、检索语法手册、网络防诈骗材料、版权规范文件。",
+        rules: ["适配零基础学生，避免晦涩术语。", "不回答论文写作、数据库检索等其他领域问题。"],
+        icon: "book-open"
+      },
+      {
+        id: "a02",
+        num: "02",
+        name: "Agent-数据库检索",
+        kb: "信息素养-数据库检索",
+        role: "负责中外文学术数据库检索、高级检索、检索式编写、全文获取、馆际互借与专题检索。",
+        sources: "知网、万方、维普、Web of Science、Scopus、EI、PubMed 等数据库操作指南与查新规范。",
+        rules: ["输出分步式实操教程。", "不处理论文写作、伦理规范等非检索业务。"],
+        icon: "search"
+      },
+      {
+        id: "a03",
+        num: "03",
+        name: "Agent-文献管理软件",
+        kb: "信息素养-文献管理软件",
+        role: "负责 Zotero、EndNote、NoteExpress、知网研学、Mendeley 等文献管理工具教学与故障排查。",
+        sources: "文献管理软件教程、插件报错解决方案、GB/T 7714 格式模板、引文排版案例。",
+        rules: ["根据软件类型和使用场景定制方案。", "不跨界回答检索、论文框架或伦理问题。"],
+        icon: "library"
+      },
+      {
+        id: "a04",
+        num: "04",
+        name: "Agent-文献阅读分析",
+        kb: "信息素养-文献阅读分析",
+        role: "负责文献泛读、精读、结构拆解、科研笔记、文献脉络梳理与综述入门。",
+        sources: "文献精读方法论、优质范文、综述写作教程、科研笔记模板。",
+        rules: ["只提供阅读方法与分析思路。", "不直接代写文献笔记或综述。"],
+        icon: "notebook-text"
+      },
+      {
+        id: "a05",
+        num: "05",
+        name: "Agent-论文架构构建",
+        kb: "信息素养-论文架构构建（文理分科归档）",
+        role: "区分理工农科与人文社科，输出论文章节、二级小节、段落功能与写作要点。",
+        sources: "近 3 年顶级期刊论文、学报范文、投稿须知、文理论文结构规范。",
+        rules: ["不把人文社科强套 IMRaD。", "不承接润色、排版、降重等非框架任务。"],
+        icon: "blocks"
+      },
+      {
+        id: "a06",
+        num: "06",
+        name: "Agent-论文写作排版",
+        kb: "信息素养-论文写作排版",
+        role: "负责论文选题、大纲优化、章节写作思路、学术语言润色、Word/LaTeX 排版与投稿指导。",
+        sources: "写作模板、排版教程、学术用语规范、图表公式规范、投稿攻略。",
+        rules: ["只提供思路、模板和润色优化。", "禁止直接代写完整论文或违规降重。"],
+        icon: "pen-line"
+      },
+      {
+        id: "a07",
+        num: "07",
+        name: "Agent-学术考核规范",
+        kb: "信息素养-学术考核规范",
+        role: "负责解读国家、省级、学校、院系、期刊等规范文件与考核格式要求。",
+        sources: "官方管理文件、盲审答辩评分表、GB/T 7714 官方文件、申报模板。",
+        rules: ["优先解读官方原文和本校细则。", "不处理非规范类问题。"],
+        icon: "scroll-text"
+      },
+      {
+        id: "a08",
+        num: "08",
+        name: "Agent-学术伦理与不端防控",
+        kb: "信息素养-学术伦理不端",
+        role: "负责传统学术伦理、学术不端界定、查重原理、合规引用与论文自查。",
+        sources: "教育部学术规范文件、查重白皮书、高校处罚案例、论文合规自查清单。",
+        rules: ["严禁提供规避查重、剽窃改写等方案。", "区分无意违规与主观作弊。"],
+        icon: "shield-alert"
+      },
+      {
+        id: "a09",
+        num: "09",
+        name: "Agent-AI使用伦理规范",
+        kb: "信息素养-AI使用伦理规范",
+        role: "负责 AI 工具合规使用、AI 创作伦理、AI 生成内容判定、隐私安全与新型学术不端风险。",
+        sources: "各校 AI 管理条例、AI 检测原理、合规使用指南、AI 违规处分案例。",
+        rules: ["严禁指导 AI 全文代写、数据伪造、规避 AI 检测。", "传统查重问题分流到学术伦理 Agent。"],
+        icon: "brain-circuit"
+      }
+    ];
+
+    const queries = [
+      {
+        text: "知网如何进行高级检索？",
+        intent: "数据库操作与检索式优化",
+        agents: ["a02"],
+        output: "总控路由至数据库检索 Agent，输出知网高级检索步骤、字段组合和筛选建议。",
+        icon: "search-check"
+      },
+      {
+        text: "Zotero 怎么生成 GB/T 7714 参考文献？",
+        intent: "文献管理软件实操",
+        agents: ["a03"],
+        output: "路由至文献管理软件 Agent，输出插件安装、样式选择、文内引用与参考文献生成步骤。",
+        icon: "list-checks"
+      },
+      {
+        text: "教育学社科论文引言需要写几段？",
+        intent: "论文结构与段落功能",
+        agents: ["a05"],
+        output: "路由至论文架构构建 Agent，按人文社科范式拆解引言段落与写作功能。",
+        icon: "blocks"
+      },
+      {
+        text: "毕业论文是否可以用大模型代写段落？",
+        intent: "AI 使用伦理与学术合规",
+        agents: ["a09", "a08"],
+        output: "优先调度 AI 使用伦理 Agent，必要时串联学术伦理 Agent，说明合规辅助与代写红线。",
+        icon: "shield-x"
+      },
+      {
+        text: "如何用知网下载文献，并用 Zotero 生成国标参考文献？",
+        intent: "跨领域复合任务",
+        agents: ["a02", "a03"],
+        output: "并行调度数据库检索与文献管理软件 Agent，总控去重整合成完整操作链。",
+        icon: "split"
+      },
+      {
+        text: "论文初稿写完后怎么判断能不能给老师看？",
+        intent: "写作输出质量判断",
+        agents: ["a06", "a07", "a08"],
+        output: "当前系统可给写作与规范建议；升级方案会追加审稿人团队判断可用性与返修方向。",
+        icon: "scan-search"
+      }
+    ];
+
+    const reviewers = [
+      {
+        name: "事实与证据审稿人",
+        icon: "file-search",
+        desc: "检查答案是否有依据，是否应引用知识库原文或图书馆 API 数据。"
+      },
+      {
+        name: "学术规范审稿人",
+        icon: "scale",
+        desc: "检查伦理、AI 使用、查重、引用、代写和数据隐私风险。"
+      },
+      {
+        name: "结构逻辑审稿人",
+        icon: "git-merge",
+        desc: "检查论文框架、步骤顺序、论证完整性和前后口径一致性。"
+      },
+      {
+        name: "学生可用性审稿人",
+        icon: "graduation-cap",
+        desc: "检查语言是否可执行，是否适合学生理解并直接操作。"
+      }
+    ];
+
+    let lockedAgentId = null;
+    let activeQueryIndex = null;
+
+    const qs = (selector) => document.querySelector(selector);
+    const qsa = (selector) => [...document.querySelectorAll(selector)];
+
+    function renderAgents() {
+      const agentGrid = qs("#agentGrid");
+      const kbGrid = qs("#kbGrid");
+      agentGrid.innerHTML = agents.map(agent => `
+        <article class="node agent-card" data-agent="${agent.id}" tabindex="0">
+          <div class="agent-top">
+            <span class="agent-num">${agent.num}</span>
+            <i data-lucide="${agent.icon}"></i>
+          </div>
+          <h4>${agent.name}</h4>
+          <p>${agent.role}</p>
+        </article>
+      `).join("");
+      kbGrid.innerHTML = agents.map(agent => `
+        <article class="node kb-card" data-kb="${agent.id}">
+          <h4>${agent.kb}</h4>
+          <p>${agent.sources}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderQueries() {
+      qs("#queryGrid").innerHTML = queries.map((query, index) => `
+        <button class="query-chip" type="button" data-query="${index}">
+          <i><i data-lucide="${query.icon}"></i></i>
+          <span><b>${query.text}</b><span>${query.intent}</span></span>
+        </button>
+      `).join("");
+    }
+
+    function renderReviewers() {
+      qs("#reviewerGrid").innerHTML = reviewers.map((reviewer, index) => `
+        <article class="reviewer" data-reviewer="${index}" tabindex="0">
+          <b><i data-lucide="${reviewer.icon}"></i>${reviewer.name}</b>
+          <p>${reviewer.desc}</p>
+        </article>
+      `).join("");
+    }
+
+    function showToast(text) {
+      const toast = qs("#toast");
+      toast.textContent = text;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function setInspectorForAgent(agent, locked = false) {
+      qs("#inspectLabel").textContent = locked ? "LOCKED AGENT" : "AGENT PREVIEW";
+      qs("#inspectTitle").textContent = agent.name;
+      qs("#inspectRole").textContent = agent.role;
+      qs("#inspectKb").textContent = agent.kb;
+      qs("#inspectSources").textContent = agent.sources;
+      qs("#inspectRules").innerHTML = agent.rules.map(rule => `<li>${rule}</li>`).join("");
+      qs("#lockNote").innerHTML = locked
+        ? `<i data-lucide="lock"></i> 已锁定：再次点击其他 Agent 可切换。`
+        : `<i data-lucide="eye"></i> Hover 预览中，Click 可锁定。`;
+      lucide.createIcons();
+    }
+
+    function setInspectorForController() {
+      qs("#inspectLabel").textContent = "CONTROLLER";
+      qs("#inspectTitle").textContent = "信息素养教育总控助手";
+      qs("#inspectRole").textContent = "作为全局入口，识别用户意图、分发任务、调用多个专项 Agent，并把返回内容去重整合。";
+      qs("#inspectKb").textContent = "不绑定知识库，避免总控直接越权生成专业答案。";
+      qs("#inspectSources").textContent = "使用 9 个专项 Agent 的输出作为上下文，再整理为步骤化答案。";
+      qs("#inspectRules").innerHTML = `
+        <li>不直接回答细分专业问题。</li>
+        <li>单一问题路由至一个 Agent，复合问题并行或串行调用多个 Agent。</li>
+        <li>模糊问题先追问，超出范围则告知无法解答。</li>
+      `;
+      qs("#lockNote").innerHTML = `<i data-lucide="radar"></i> 当前查看总控调度节点。`;
+      lucide.createIcons();
+    }
+
+    function clearHighlights() {
+      qsa(".agent-card, .kb-card, .query-chip, .reviewer").forEach(el => el.classList.remove("active"));
+      qsa(".flow-svg path").forEach(path => path.classList.remove("hot"));
+    }
+
+    function highlightAgents(agentIds) {
+      qsa(".agent-card, .kb-card").forEach(el => el.classList.remove("active"));
+      agentIds.forEach(id => {
+        const agentEl = qs(`[data-agent="${id}"]`);
+        const kbEl = qs(`[data-kb="${id}"]`);
+        if (agentEl) agentEl.classList.add("active");
+        if (kbEl) kbEl.classList.add("active");
+      });
+      qs("#path-controller-agents").classList.add("hot");
+      qs("#path-agents-kb").classList.add("hot");
+    }
+
+    function activateAgent(agentId, locked = false) {
+      const agent = agents.find(item => item.id === agentId);
+      if (!agent) return;
+      if (locked) lockedAgentId = agentId;
+      highlightAgents([agentId]);
+      setInspectorForAgent(agent, locked);
+    }
+
+    function activateQuery(index) {
+      const query = queries[index];
+      if (!query) return;
+      activeQueryIndex = index;
+      lockedAgentId = null;
+      clearHighlights();
+      qsa(".query-chip").forEach(btn => btn.classList.toggle("active", Number(btn.dataset.query) === index));
+      highlightAgents(query.agents);
+      qs("#path-query").classList.add("hot");
+
+      const agentNames = query.agents.map(id => agents.find(agent => agent.id === id).name).join(" + ");
+      qs("#routeQuery").textContent = query.text;
+      qs("#routeIntent").textContent = query.intent;
+      qs("#routeAgents").textContent = agentNames;
+      qs("#routeOutput").textContent = query.output;
+      setInspectorForAgent(agents.find(agent => agent.id === query.agents[0]));
+      showToast("已模拟路由：" + agentNames);
+    }
+
+    function setReviewCase(type) {
+      const pass = type === "pass";
+      qsa("[data-review-case]").forEach(btn => btn.classList.toggle("active", btn.dataset.reviewCase === type));
+      qs("#scoreValue").textContent = pass ? "86" : "64";
+      qs("#scoreLabel").textContent = pass ? "高于 70，可交付" : "低于 70，返回修改";
+      qs("#scoreBar").style.width = pass ? "86%" : "64%";
+      qs("#reviewResult").textContent = pass
+        ? "审稿团队认为答案证据充分、结构清晰、风险提示完整，可以进入总控整合输出并交付给用户。"
+        : "审稿团队认为当前答案证据引用不足，且对学生操作步骤不够明确。系统把修改意见返回对应专项 Agent，要求补充来源、拆分步骤并重写输出。";
+      showToast(pass ? "审稿结果：可交付" : "审稿结果：返回 Agent 修改");
+    }
+
+    function bindEvents() {
+      qsa(".agent-card").forEach(card => {
+        const id = card.dataset.agent;
+        card.addEventListener("mouseenter", () => {
+          if (!lockedAgentId) activateAgent(id);
+        });
+        card.addEventListener("focus", () => {
+          if (!lockedAgentId) activateAgent(id);
+        });
+        card.addEventListener("click", () => {
+          clearHighlights();
+          activateAgent(id, true);
+          showToast("已锁定：" + agents.find(agent => agent.id === id).name);
+        });
+      });
+
+      qs(".controller").addEventListener("click", () => {
+        lockedAgentId = null;
+        clearHighlights();
+        setInspectorForController();
+        showToast("查看总控调度节点");
+      });
+
+      qsa(".query-chip").forEach(btn => {
+        btn.addEventListener("click", () => activateQuery(Number(btn.dataset.query)));
+      });
+
+      qsa("[data-review-case]").forEach(btn => {
+        btn.addEventListener("click", () => setReviewCase(btn.dataset.reviewCase));
+      });
+
+      qsa(".reviewer").forEach(card => {
+        card.addEventListener("click", () => {
+          qsa(".reviewer").forEach(el => el.classList.remove("active"));
+          card.classList.add("active");
+          showToast(card.querySelector("b").textContent.trim() + "已选中");
+        });
+      });
+
+      qs("#resetState").addEventListener("click", () => {
+        lockedAgentId = null;
+        activeQueryIndex = null;
+        clearHighlights();
+        qs("#routeQuery").textContent = "点击上方问题开始模拟。";
+        qs("#routeIntent").textContent = "等待意图识别。";
+        qs("#routeAgents").textContent = "等待路由结果。";
+        qs("#routeOutput").textContent = "输出会进入审稿闭环或直接交付。";
+        qs("#inspectLabel").textContent = "INSPECTOR";
+        qs("#inspectTitle").textContent = "悬停或点击任意 Agent";
+        qs("#inspectRole").textContent = "右侧会显示当前节点的职责、知识库、资料范围和边界。";
+        qs("#inspectKb").textContent = "未选择节点。";
+        qs("#inspectSources").textContent = "未选择节点。";
+        qs("#inspectRules").innerHTML = "<li>总控只调度与整合，不直接回答细分专业问题。</li><li>专项 Agent 只处理自身领域，不跨界作答。</li>";
+        qs("#lockNote").innerHTML = `<i data-lucide="info"></i> Hover 预览，Click 锁定。`;
+        lucide.createIcons();
+        showToast("交互状态已重置");
+      });
+    }
+
+    renderAgents();
+    renderQueries();
+    renderReviewers();
+    lucide.createIcons();
+    bindEvents();
+    setReviewCase("fail");
+  </script>
+</body>
+</html>
